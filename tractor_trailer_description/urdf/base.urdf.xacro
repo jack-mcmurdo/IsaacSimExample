@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="diffdrive_base">
+
+  <!-- Dimensions (meters) -->
+  <xacro:property name="chassis_length" value="0.508"/>
+  <xacro:property name="chassis_width"  value="0.430"/>
+  <xacro:property name="chassis_height" value="0.250"/>
+  <xacro:property name="chassis_mass"   value="17.0"/>
+
+  <xacro:property name="wheel_radius"   value="0.065"/>
+  <xacro:property name="wheel_width"    value="0.050"/>
+  <xacro:property name="wheel_mass"     value="0.5"/>
+
+  <xacro:property name="wheelbase"      value="0.370"/>
+  <xacro:property name="track_width"    value="0.430"/>
+  <xacro:property name="ground_clearance" value="0.065"/>
+
+  <!-- Inertia macros -->
+  <xacro:macro name="box_inertia" params="m l w h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m*(w*w+h*h)/12}" ixy="0" ixz="0"
+        iyy="${m*(l*l+h*h)/12}" iyz="0"
+        izz="${m*(l*l+w*w)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+        iyy="${m*(3*r*r+h*h)/12}" iyz="0"
+        izz="${m*r*r/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Wheel macro -->
+  <xacro:macro name="wheel" params="name x_offset y_offset">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <origin rpy="${pi/2} 0 0"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <origin rpy="${pi/2} 0 0"/>
+      </collision>
+      <xacro:cylinder_inertia m="${wheel_mass}" r="${wheel_radius}" h="${wheel_width}"/>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x_offset} ${y_offset} ${-ground_clearance}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.1"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- base_footprint -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${ground_clearance}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- base_link (chassis) -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+      <origin xyz="0 0 ${chassis_height/2}"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+      <origin xyz="0 0 ${chassis_height/2}"/>
+    </collision>
+    <xacro:box_inertia m="${chassis_mass}" l="${chassis_length}" w="${chassis_width}" h="${chassis_height}"/>
+  </link>
+
+  <!-- Wheels: x = ±wheelbase/2, y = ±track_width/2 -->
+  <xacro:wheel name="front_left_wheel"  x_offset="${wheelbase/2}"  y_offset="${track_width/2}"/>
+  <xacro:wheel name="front_right_wheel" x_offset="${wheelbase/2}"  y_offset="${-track_width/2}"/>
+  <xacro:wheel name="rear_left_wheel"   x_offset="${-wheelbase/2}" y_offset="${track_width/2}"/>
+  <xacro:wheel name="rear_right_wheel"  x_offset="${-wheelbase/2}" y_offset="${-track_width/2}"/>
+
+  <!-- ros2_control hardware interface -->
+  <ros2_control name="diffdrive_hw" type="system">
+    <hardware>
+      <plugin>isaac_ros2_control/IsaacSystem</plugin>
+    </hardware>
+    <joint name="front_left_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="front_right_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="rear_left_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="rear_right_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+</robot>

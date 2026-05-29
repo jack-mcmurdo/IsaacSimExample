@@ -1,0 +1,9 @@
+{
+  "ros.distro": "jazzy",
+  "files.associations": {
+    "*.xacro": "xml",
+    "*.urdf": "xml"
+  },
+  // Keep the auto-installed Claude Code extension up to date.
+  "extensions.autoUpdate": true
+}

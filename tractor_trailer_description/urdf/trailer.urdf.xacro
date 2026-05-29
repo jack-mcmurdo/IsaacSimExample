@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="trailer">
+
+  <!-- Dimensions (meters) -->
+  <xacro:property name="trailer_length"  value="0.500"/>
+  <xacro:property name="trailer_width"   value="0.430"/>
+  <xacro:property name="trailer_height"  value="0.200"/>
+  <xacro:property name="trailer_mass"    value="10.0"/>
+
+  <xacro:property name="trailer_wheel_radius" value="0.065"/>
+  <xacro:property name="trailer_wheel_width"  value="0.050"/>
+  <xacro:property name="trailer_wheel_mass"   value="0.5"/>
+
+  <!-- Hitch geometry -->
+  <!-- 80 mm behind rear axle (rear axle at -wheelbase/2 = -0.185), so hitch at -0.265 -->
+  <xacro:property name="hitch_x"    value="-0.265"/>
+  <xacro:property name="hitch_z"    value="0.065"/>   <!-- 65 mm above ground = ground clearance -->
+
+  <!-- Trailer axle is 300 mm forward of trailer rear; trailer center at half its length -->
+  <!-- axle_from_center = trailer_length/2 - 0.300 = 0.250 - 0.300 = -0.050 -->
+  <xacro:property name="trailer_axle_x" value="-0.050"/>
+
+  <xacro:macro name="box_inertia" params="m l w h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m*(w*w+h*h)/12}" ixy="0" ixz="0"
+        iyy="${m*(l*l+h*h)/12}" iyz="0"
+        izz="${m*(l*l+w*w)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+        iyy="${m*(3*r*r+h*h)/12}" iyz="0"
+        izz="${m*r*r/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Passive trailer wheel macro -->
+  <xacro:macro name="trailer_wheel" params="name y_offset">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="${trailer_wheel_radius}" length="${trailer_wheel_width}"/>
+        </geometry>
+        <origin rpy="${pi/2} 0 0"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${trailer_wheel_radius}" length="${trailer_wheel_width}"/>
+        </geometry>
+        <origin rpy="${pi/2} 0 0"/>
+      </collision>
+      <xacro:cylinder_inertia m="${trailer_wheel_mass}" r="${trailer_wheel_radius}" h="${trailer_wheel_width}"/>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="trailer_body_link"/>
+      <child link="${name}"/>
+      <origin xyz="${trailer_axle_x} ${y_offset} ${-trailer_height/2}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <!-- passive: no transmission -->
+    </joint>
+  </xacro:macro>
+
+  <!-- Hitch dummy link: attached to base_link via hitch_joint -->
+  <link name="hitch_link">
+    <inertial>
+      <mass value="0.001"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+  </link>
+
+  <!-- hitch_joint: revolute, yaw (Z) only, passive -->
+  <joint name="hitch_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="hitch_link"/>
+    <origin xyz="${hitch_x} 0 ${hitch_z}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.047" upper="1.047" effort="0" velocity="1.0"/>
+    <dynamics damping="0.5" friction="0.1"/>
+    <!-- No <transmission>: passive joint -->
+  </joint>
+
+  <!-- Trailer body -->
+  <link name="trailer_body_link">
+    <visual>
+      <geometry>
+        <box size="${trailer_length} ${trailer_width} ${trailer_height}"/>
+      </geometry>
+      <origin xyz="0 0 ${trailer_height/2}"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${trailer_length} ${trailer_width} ${trailer_height}"/>
+      </geometry>
+      <origin xyz="0 0 ${trailer_height/2}"/>
+    </collision>
+    <xacro:box_inertia m="${trailer_mass}" l="${trailer_length}" w="${trailer_width}" h="${trailer_height}"/>
+  </link>
+
+  <!-- trailer_body_joint: fixed, hitch_link → trailer_body_link -->
+  <joint name="trailer_body_joint" type="fixed">
+    <parent link="hitch_link"/>
+    <child link="trailer_body_link"/>
+    <!-- trailer body center is half-length behind hitch -->
+    <origin xyz="${-trailer_length/2} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:trailer_wheel name="trailer_left_wheel"  y_offset="${trailer_width/2}"/>
+  <xacro:trailer_wheel name="trailer_right_wheel" y_offset="${-trailer_width/2}"/>
+
+</robot>

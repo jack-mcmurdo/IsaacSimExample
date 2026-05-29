@@ -1,0 +1,6 @@
+joint_limits:
+  hitch_joint:
+    min_position: -1.047   # -60 deg in radians
+    max_position:  1.047   #  60 deg in radians
+    max_velocity:  1.0     # rad/s — passive, not actuated
+    max_effort:    0.0     # passive joint: no actuator effort

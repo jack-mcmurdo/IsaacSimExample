@@ -1,0 +1,20 @@
+{
+  "name": "IsaacSimExample ROS2 Jazzy",
+  // Use docker-compose so the devcontainer and a bare `docker compose up` from
+  // the terminal share the same configuration (network, env, GPU, mounts).
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "ros2",
+  "workspaceFolder": "/home/ros/ws",
+  "remoteUser": "ros",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Auto-installed when the container is opened.
+        "anthropic.claude-code",
+        "ms-iot.vscode-ros",
+        "ms-vscode.cpptools",
+        "redhat.vscode-xml"
+      ]
+    }
+  }
+}

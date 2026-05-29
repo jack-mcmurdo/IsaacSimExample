@@ -1,0 +1,35 @@
+services:
+  ros2:
+    build:
+      # Build from the project root so the Dockerfile's `COPY . .` picks up the
+      # whole workspace (and can build it). Dockerfile lives under .devcontainer.
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    environment:
+      - ROS_DOMAIN_ID=0
+      - DISPLAY=${DISPLAY:-:0}
+      - XAUTHORITY=${XAUTHORITY:-/tmp/.Xauthority}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+    volumes:
+      - .:/home/ros/ws
+      # Make the host user's Claude config/credentials available in the
+      # container (runs as the non-root 'ros' user, home is /home/ros).
+      - ${HOME}/.claude:/home/ros/.claude
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # NVIDIA Vulkan ICD and EGL vendor files (paths may vary by distro)
+      - /usr/share/vulkan/icd.d:/usr/share/vulkan/icd.d:ro
+      - /usr/share/vulkan/implicit_layer.d:/usr/share/vulkan/implicit_layer.d:ro
+      - /usr/share/glvnd/egl_vendor.d:/usr/share/glvnd/egl_vendor.d:ro
+      - /dev/dri:/dev/dri
+    network_mode: host
+    ipc: host
+    stdin_open: true
+    tty: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, graphics, display, video, compute, utility]
